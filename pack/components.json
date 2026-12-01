@@ -1,0 +1,54 @@
+{
+  "name": "SEVO Pack",
+  "components": [
+    {
+      "id": "bepinex",
+      "name": "BepInEx 5.4.23.6",
+      "description": "Загрузчик модов для Unity/Mono. Ставится первым; без него плагины не грузятся.",
+      "kind": "runtime",
+      "version": "5.4.23.6",
+      "package": "zip",
+      "target": ".",
+      "configFile": "BepInEx/config/BepInEx.cfg",
+      "default": true,
+      "externalUrl": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.6/BepInEx_win_x64_5.4.23.6.zip",
+      "externalSha256": "6c57a714a892efb4e9e1fef63d608a3391f30ec984031c465404e4ee381a0755"
+    },
+    {
+      "id": "starship.inventory-sync-fix",
+      "name": "Inventory Sync Fix",
+      "description": "Склады и конвейеры: хост перестаёт сериализовать неизменившиеся склады 10 раз в секунду. Убирает фризы на больших сетях труб.",
+      "kind": "mod",
+      "version": "26w47a.1",
+      "package": "zip",
+      "target": ".",
+      "default": true,
+      "requires": ["bepinex"],
+      "dir": "components/starship-inventory-sync-fix"
+    },
+    {
+      "id": "starship.multiplayer-fix",
+      "name": "Multiplayer Fix",
+      "description": "Инвентарь и сейвы: повтор зависшего запроса, отказ вместо частичного применения, сохранение при закрытии окна и при кике.",
+      "kind": "mod",
+      "version": "26w47a.1",
+      "package": "zip",
+      "target": ".",
+      "default": true,
+      "requires": ["bepinex"],
+      "dir": "components/starship-multiplayer-fix"
+    },
+    {
+      "id": "starship.assembler-tooltip",
+      "name": "Assembler Tooltip (UX)",
+      "description": "Меньше лишних перестроений подсказки ассемблера. На 26w47a отключён по умолчанию: плагин ждёт аудита под новую сборку.",
+      "kind": "mod",
+      "version": "26w47a.1",
+      "package": "zip",
+      "target": ".",
+      "default": false,
+      "requires": ["bepinex"],
+      "dir": "components/starship-assembler-tooltip"
+    }
+  ]
+}

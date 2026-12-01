@@ -1,0 +1,56 @@
+name: Release launcher and pack
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build launcher (win-x64 single file)
+        run: |
+          VERSION="1.0.${GITHUB_RUN_NUMBER}"
+          dotnet publish launcher/SevoPack.csproj -c Release -r win-x64 \
+            --self-contained true \
+            -p:PublishSingleFile=true \
+            -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:EnableCompressionInSingleFile=true \
+            -p:DebugType=none -p:DebugSymbols=false \
+            -p:Version="$VERSION" \
+            -o artifacts/launcher
+
+      - name: Upload launcher to the rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view launcher -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create launcher -R "$GITHUB_REPOSITORY" \
+              --title "Launcher" --notes "Latest SEVO Pack launcher (rebuilt on every push)."
+          gh release upload launcher artifacts/launcher/SevoPack.exe --clobber -R "$GITHUB_REPOSITORY"
+
+      - name: Publish pack manifest and component archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA=$(sha256sum artifacts/launcher/SevoPack.exe | cut -d' ' -f1)
+          python3 tools/publish_pack.py \
+            --repo "$GITHUB_REPOSITORY" \
+            --pack-dir pack \
+            --launcher-repo "$GITHUB_REPOSITORY" \
+            --launcher-sha "$SHA" \
+            --launcher-version "1.0.${GITHUB_RUN_NUMBER}"

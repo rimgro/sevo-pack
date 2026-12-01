@@ -1,0 +1,10 @@
+bin/
+obj/
+artifacts/
+pack/dist/
+tests/**/bin/
+tests/**/obj/
+*.user
+.vs/
+.idea/
+*.swp

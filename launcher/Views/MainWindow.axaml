@@ -1,0 +1,141 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SevoPack.Views.MainWindow"
+        Title="SEVO PACK — Starship EVO"
+        Width="1040" Height="740"
+        MinWidth="820" MinHeight="560"
+        Background="#0B0E13"
+        WindowStartupLocation="CenterScreen">
+
+  <Window.Resources>
+    <DataTemplate x:Key="ComponentTemplate">
+      <Border Classes="card" Margin="0,0,0,8" Padding="14,12">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <ToggleSwitch Grid.Column="0" VerticalAlignment="Center"
+                        IsChecked="{Binding Enabled, Mode=TwoWay}"
+                        OnContent="" OffContent="" />
+          <StackPanel Grid.Column="1" Spacing="4">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Border Classes="chip" Background="#141B27">
+                <TextBlock Text="{Binding KindLabel}" FontSize="9" LetterSpacing="1.2"
+                           FontWeight="Bold" Foreground="{Binding KindBrush}" />
+              </Border>
+              <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" />
+              <Border Classes="chip">
+                <TextBlock Text="{Binding Version}" Classes="mono" Foreground="#8A93A6" />
+              </Border>
+              <TextBlock Text="{Binding SizeText}" Classes="faint" FontSize="11" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Text="{Binding Description}" Classes="dim" FontSize="12" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Status}" FontSize="11" Foreground="{Binding StatusBrush}" />
+            <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}"
+                         IsVisible="{Binding Busy}" Margin="0,4,0,0" />
+          </StackPanel>
+          <TextBlock Grid.Column="2" Text="{Binding Id}" Classes="mono" Classes.faint="True"
+                     FontSize="10" VerticalAlignment="Center" Foreground="#465064" />
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </Window.Resources>
+
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+    <!-- Accent line -->
+    <Border Grid.Row="0" Height="2">
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+          <GradientStop Color="#2F7DF6" Offset="0" />
+          <GradientStop Color="#B07BFF" Offset="0.55" />
+          <GradientStop Color="#00000000" Offset="1" />
+        </LinearGradientBrush>
+      </Border.Background>
+    </Border>
+
+    <!-- Header -->
+    <Grid Grid.Row="1" Margin="28,22,28,14" ColumnDefinitions="*,Auto">
+      <StackPanel Spacing="4">
+        <TextBlock Text="SEVO PACK" Classes="h1" />
+        <TextBlock Text="STARSHIP EVO · УСТАНОВКА И ОБНОВЛЕНИЕ ИЗ GITHUB" Classes="caption" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" HorizontalAlignment="Right" Spacing="4" VerticalAlignment="Center">
+        <Border Classes="chip" HorizontalAlignment="Right">
+          <TextBlock Text="{Binding LauncherVersion, StringFormat='LAUNCHER v{0}'}" Classes="mono"
+                     FontSize="11" Foreground="#8A93A6" />
+        </Border>
+        <TextBlock Text="{Binding AccessText}" FontSize="11" Foreground="#5C6679" HorizontalAlignment="Right" />
+      </StackPanel>
+    </Grid>
+
+    <!-- Content -->
+    <Grid Grid.Row="2" Margin="28,0,28,0" RowDefinitions="Auto,Auto,Auto,*">
+
+      <!-- Game path -->
+      <Border Grid.Row="0" Classes="card" Padding="14,12" Margin="0,0,0,10">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <TextBlock Text="GAME" Classes="caption" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" Spacing="2">
+            <TextBlock Text="{Binding GamePath}" Classes="mono" TextTrimming="CharacterEllipsis"
+                       Foreground="#C7CFDE" />
+            <TextBlock Text="{Binding GameStatus}" FontSize="11" Foreground="{Binding GameStatusBrush}" />
+          </StackPanel>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+            <Button Content="Найти" Classes="ghost" Command="{Binding RedetectCommand}" />
+            <Button Content="Выбрать папку" Classes="ghost" Command="{Binding BrowseCommand}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Launcher update -->
+      <Border Grid.Row="1" Classes="card" Padding="14,10" Margin="0,0,0,10"
+              IsVisible="{Binding LauncherUpdateAvailable}"
+              Background="#17233A" BorderBrush="#2F7DF6">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{Binding LauncherUpdateText}" VerticalAlignment="Center" Foreground="#BBD4FF" />
+          <Button Grid.Column="1" Content="Обновить лаунчер" Classes="accent"
+                  Command="{Binding UpdateLauncherCommand}" />
+        </Grid>
+      </Border>
+
+      <!-- Private access -->
+      <Border Grid.Row="2" Classes="card" Padding="14,10" Margin="0,0,0,10"
+              IsVisible="{Binding !HasPrivateAccess}">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+          <TextBlock Text="PRIVATE" Classes="caption" VerticalAlignment="Center" />
+          <TextBox Grid.Column="1" Text="{Binding TokenInput, Mode=TwoWay}" PasswordChar="●"
+                   Watermark="GitHub token (read-only) для приватных компонентов" />
+          <Button Grid.Column="2" Content="Сохранить" Classes="ghost"
+                  Command="{Binding SaveTokenCommand}" />
+          <Button Grid.Column="3" Content="Что это?" Classes="ghost"
+                  Command="{Binding RefreshCommand}" />
+        </Grid>
+      </Border>
+
+      <!-- Components -->
+      <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+        <ItemsControl ItemsSource="{Binding Components}" ItemTemplate="{StaticResource ComponentTemplate}" />
+      </ScrollViewer>
+    </Grid>
+
+    <!-- Footer -->
+    <Border Grid.Row="3" Margin="0,14,0,0" Background="#0E121A" BorderBrush="#1A2230" BorderThickness="0,1,0,0">
+      <Grid Margin="28,14,28,16" RowDefinitions="Auto,Auto">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto">
+          <StackPanel Spacing="5" VerticalAlignment="Center">
+            <TextBlock Text="{Binding StatusLine}" FontSize="12" Foreground="#9AA4B8" />
+            <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}"
+                         IsVisible="{Binding Busy}" />
+          </StackPanel>
+          <Button Grid.Column="1" Content="Обновить всё" Classes="accent" MinWidth="150"
+                  Command="{Binding UpdateAllCommand}" IsEnabled="{Binding NotBusy}" />
+          <Button Grid.Column="2" Content="▶  Играть" Classes="play" MinWidth="130"
+                  Command="{Binding PlayCommand}" />
+        </Grid>
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*">
+          <Button Content="Папка игры" Classes="ghost" Command="{Binding OpenGameFolderCommand}" />
+          <Button Grid.Column="1" Content="Лог" Classes="ghost" Command="{Binding OpenLogCommand}" />
+          <TextBlock Grid.Column="2" Text="{Binding StatusLine, StringFormat='{}{0}'}" IsVisible="False" />
+        </Grid>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>
