@@ -115,6 +115,30 @@ Check(!File.Exists(Path.Combine(game, "BepInEx", "plugins", "StarshipInventorySy
 Check(installer.Installed("starship.inventory-sync-fix") == null, "state entry removed");
 Check(File.Exists(Path.Combine(game, "BepInEx", "plugins", "StarshipMultiplayerFix.dll")), "other mod untouched");
 
+Console.WriteLine("local bundle: install from plain file paths");
+var localGame = NewGame();
+var localManifest = JsonSerializer.Deserialize<PackManifest>(
+    File.ReadAllText(Path.Combine(packDir, "dist", "pack.json")), Json.Options)!;
+foreach (var component in localManifest.Components)
+{
+    var name = component.AssetName ?? Path.GetFileName(new Uri(component.Url).AbsolutePath);
+    var file = searchDirs.Select(d => Path.Combine(d, name)).FirstOrDefault(File.Exists);
+    if (file == null) { Check(false, "missing local asset " + name); continue; }
+    component.Url = file;
+}
+foreach (var component in localManifest.Components)
+{
+    try
+    {
+        await installer.InstallAsync(component, localGame, null, CancellationToken.None);
+        Check(installer.IsCurrent(component), "local " + component.Id);
+    }
+    catch (Exception ex) { Check(false, "local " + component.Id + ": " + ex.Message); }
+}
+Check(File.Exists(Path.Combine(localGame, "BepInEx", "plugins", "StarshipMultiplayerFix.dll")),
+    "local file install deployed plugins");
+Directory.Delete(localGame, true);
+
 var privateManifestPath = Path.Combine(privatePackDir, "dist", "pack.private.json");
 if (real || File.Exists(privateManifestPath))
 {

@@ -270,6 +270,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
             MissingComponents.Clear();
 
             var publicManifest = await TryLoad(_config.PublicManifestUrl, null);
+            if (publicManifest == null)
+                publicManifest = TryLoadBundle();
             var privateManifest = HasPrivateAccess
                 ? await TryLoad(_config.PrivateManifestUrl, _config.Token)
                 : null;
@@ -317,6 +319,45 @@ public sealed class MainViewModel : INotifyPropertyChanged
             Log.Write($"manifest failed: {url}: {ex}");
             if (token == null)
                 StatusLine = "Публичный манифест недоступен — проверьте интернет";
+            return null;
+        }
+    }
+
+    private PackManifest? TryLoadBundle()
+    {
+        try
+        {
+            var dir = Path.Combine(AppContext.BaseDirectory, "pack");
+            var path = Path.Combine(dir, "pack.json");
+            if (!File.Exists(path)) return null;
+
+            var manifest = System.Text.Json.JsonSerializer.Deserialize<PackManifest>(
+                File.ReadAllText(path), Json.Options);
+            if (manifest == null) return null;
+
+            foreach (var component in manifest.Components)
+            {
+                if (!ManifestService.IsLocalPath(component.Url))
+                {
+                    var bundled = !string.IsNullOrWhiteSpace(component.AssetName)
+                        ? Path.Combine(dir, "assets", component.AssetName)
+                        : null;
+                    if (bundled != null && File.Exists(bundled)) component.Url = bundled;
+                    continue;
+                }
+
+                var local = Path.IsPathRooted(component.Url)
+                    ? component.Url
+                    : Path.Combine(dir, component.Url);
+                if (File.Exists(local)) component.Url = local;
+            }
+
+            Log.Write($"bundle manifest: {path}");
+            return manifest;
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"bundle manifest failed: {ex.Message}");
             return null;
         }
     }

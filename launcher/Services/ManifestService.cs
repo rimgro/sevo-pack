@@ -30,12 +30,19 @@ public sealed class ManifestService : IDisposable
         url.Contains("github.com", StringComparison.OrdinalIgnoreCase) ||
         url.Contains("githubusercontent.com", StringComparison.OrdinalIgnoreCase);
 
+    public static bool IsLocalPath(string url) =>
+        !url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+        !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+
     public static bool IsPrivate(string url) =>
         url.Contains("api.github.com", StringComparison.OrdinalIgnoreCase) ||
         url.Contains("github.com", StringComparison.OrdinalIgnoreCase);
 
     public async Task<string> GetStringAsync(string url, string? token, CancellationToken ct)
     {
+        if (IsLocalPath(url))
+            return await File.ReadAllTextAsync(url, ct);
+
         using var response = await SendAsync(url, token, ct);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadAsStringAsync(ct);
@@ -53,6 +60,15 @@ public sealed class ManifestService : IDisposable
     public async Task DownloadToFileAsync(string url, string? token, string targetPath,
         IProgress<double>? progress, CancellationToken ct)
     {
+        Directory.CreateDirectory(Path.GetDirectoryName(targetPath)!);
+
+        if (IsLocalPath(url))
+        {
+            File.Copy(url, targetPath, overwrite: true);
+            progress?.Report(1);
+            return;
+        }
+
         using var response = await SendAsync(url, token, ct);
         response.EnsureSuccessStatusCode();
 
