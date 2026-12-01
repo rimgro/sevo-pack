@@ -41,6 +41,11 @@ public static class GameLocator
 
     public static string? Find()
     {
+        // Portable layout: the launcher sits inside the game folder (full transfer archive).
+        var portable = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
+        if (File.Exists(Path.Combine(portable, ExecutableName)))
+            return portable;
+
         foreach (var candidate in KnownCandidates())
             if (File.Exists(Path.Combine(candidate, ExecutableName)))
                 return candidate;
