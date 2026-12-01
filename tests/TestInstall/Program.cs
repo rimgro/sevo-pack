@@ -64,11 +64,24 @@ void PointAtServer(PackManifest manifest)
 
 AppPaths.Ensure();
 var net = new ManifestService();
-var installer = new Installer(net, null);
+var real = Environment.GetEnvironmentVariable("SEVO_REAL") == "1";
+var token = Environment.GetEnvironmentVariable("SEVO_TOKEN");
+var installer = new Installer(net, token);
 
-var manifest = JsonSerializer.Deserialize<PackManifest>(
-    File.ReadAllText(Path.Combine(packDir, "dist", "pack.json")), Json.Options)!;
-PointAtServer(manifest);
+var publicManifestUrl = "https://github.com/rimgro/sevo-pack/releases/download/pack/pack.json";
+var privateManifestUrl = "https://github.com/rimgro/sevo-pack-private/releases/download/pack/pack.private.json";
+
+PackManifest manifest;
+if (real)
+{
+    manifest = (await net.LoadManifestAsync(publicManifestUrl, null, CancellationToken.None))!;
+}
+else
+{
+    manifest = JsonSerializer.Deserialize<PackManifest>(
+        File.ReadAllText(Path.Combine(packDir, "dist", "pack.json")), Json.Options)!;
+    PointAtServer(manifest);
+}
 
 var game = NewGame();
 Console.WriteLine("public pack: install all");
@@ -103,12 +116,13 @@ Check(installer.Installed("starship.inventory-sync-fix") == null, "state entry r
 Check(File.Exists(Path.Combine(game, "BepInEx", "plugins", "StarshipMultiplayerFix.dll")), "other mod untouched");
 
 var privateManifestPath = Path.Combine(privatePackDir, "dist", "pack.private.json");
-if (File.Exists(privateManifestPath))
+if (real || File.Exists(privateManifestPath))
 {
     Console.WriteLine("private pack: patch install + backup + restore");
-    var privateManifest = JsonSerializer.Deserialize<PackManifest>(
-        File.ReadAllText(privateManifestPath), Json.Options)!;
-    PointAtServer(privateManifest);
+    var privateManifest = real
+        ? (await net.LoadManifestAsync(privateManifestUrl, token, CancellationToken.None))!
+        : JsonSerializer.Deserialize<PackManifest>(File.ReadAllText(privateManifestPath), Json.Options)!;
+    if (!real) PointAtServer(privateManifest);
 
     var patchGame = NewGame();
     var patch = privateManifest.Components[0];

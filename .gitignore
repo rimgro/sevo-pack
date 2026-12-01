@@ -2,6 +2,9 @@ bin/
 obj/
 artifacts/
 pack/dist/
+mods/**/bin/
+mods/**/obj/
+mods/**/dist/
 tests/**/bin/
 tests/**/obj/
 *.user

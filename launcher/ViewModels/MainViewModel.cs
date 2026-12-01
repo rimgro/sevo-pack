@@ -89,6 +89,11 @@ public sealed class ComponentItem : INotifyPropertyChanged
 
     public InstalledComponent? Installed { get; set; }
 
+    public bool HasUpdate => Installed != null &&
+        (Installed.Version != Model.Version ||
+         (!string.IsNullOrWhiteSpace(Model.Sha256) &&
+          !string.Equals(Installed.Sha256, Model.Sha256, StringComparison.OrdinalIgnoreCase)));
+
     public ComponentItem(PackComponent model) => Model = model;
 
     public void Refresh()
@@ -99,9 +104,11 @@ public sealed class ComponentItem : INotifyPropertyChanged
             Status = Enabled ? "не установлено" : "выключено";
             StatusColor = Enabled ? "#8A93A6" : "#5C6679";
         }
-        else if (Installed.Version != Model.Version)
+        else if (HasUpdate)
         {
-            Status = $"обновление · {Installed.Version} → {Model.Version}";
+            Status = Installed.Version != Model.Version
+                ? $"обновление · {Installed.Version} → {Model.Version}"
+                : "обновление · содержимое изменилось";
             StatusColor = "#F2A33A";
         }
         else
@@ -284,7 +291,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 ? "Манифест пуст или недоступен"
                 : $"Компонентов: {_manifestComponents.Count}";
 
-            if (_config.AutoUpdate && GameValid && Components.Any(c => c.Enabled && c.Installed != null && c.Installed.Version != c.Model.Version))
+            if (_config.AutoUpdate && GameValid && Components.Any(c => c.Enabled && c.HasUpdate))
                 StatusLine = "Есть обновления — нажмите «Обновить»";
         }
         catch (Exception ex)

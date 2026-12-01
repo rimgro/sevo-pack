@@ -67,6 +67,7 @@ public sealed class InstalledComponent
 {
     [JsonPropertyName("id")] public string Id { get; set; } = "";
     [JsonPropertyName("version")] public string Version { get; set; } = "";
+    [JsonPropertyName("sha256")] public string? Sha256 { get; set; }
     [JsonPropertyName("root")] public string Root { get; set; } = "";
     [JsonPropertyName("files")] public List<string> Files { get; set; } = new();
     /// <summary>File path -> backup path for files overwritten by a patch component.</summary>

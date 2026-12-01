@@ -105,10 +105,9 @@ def main() -> None:
         else:
             entry.setdefault("sha256", component.get("externalSha256", ""))
             entry.setdefault("size", head_size(component.get("externalUrl", "")))
-        entry.pop("externalUrl", None) if "dir" in component else None
-        entry.pop("externalSha256", None) if "dir" in component else None
-        if "externalUrl" in component:
             entry["url"] = component["externalUrl"]
+            entry.pop("externalUrl", None)
+            entry.pop("externalSha256", None)
         built.append(entry)
 
     manifest_name = "pack.private.json" if args.private else "pack.json"

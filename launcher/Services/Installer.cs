@@ -26,7 +26,13 @@ public sealed class Installer
     public InstalledComponent? Installed(string id) =>
         State.Components.TryGetValue(id, out var c) ? c : null;
 
-    public bool IsCurrent(PackComponent c) => Installed(c.Id)?.Version == c.Version;
+    public bool IsCurrent(PackComponent c)
+    {
+        var installed = Installed(c.Id);
+        if (installed == null || installed.Version != c.Version) return false;
+        return string.IsNullOrWhiteSpace(c.Sha256)
+               || string.Equals(installed.Sha256, c.Sha256, StringComparison.OrdinalIgnoreCase);
+    }
 
     private void Save() => Json.Write(AppPaths.StateFile, State);
 
@@ -100,6 +106,7 @@ public sealed class Installer
         {
             Id = c.Id,
             Version = c.Version,
+            Sha256 = c.Sha256,
             Root = gameDir,
             Files = files,
             Backups = backups,
