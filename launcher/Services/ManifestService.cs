@@ -102,6 +102,13 @@ public sealed class ManifestService : IDisposable
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.Trim());
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/octet-stream"));
 
+        // GitHub's release CDN caches assets by URL; a fresh manifest must not be stale.
+        if (url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase) &&
+            !url.Contains("cb=", StringComparison.Ordinal))
+            url = url + (url.Contains('?') ? "&" : "?") + "cb=" + DateTime.UtcNow.Ticks;
+
+        request.RequestUri = new Uri(url);
+
         return await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
     }
 
