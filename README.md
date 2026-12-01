@@ -21,6 +21,9 @@
 
 Последняя сборка: [`releases/download/launcher/SevoPack.exe`](https://github.com/rimgro/sevo-pack/releases/download/launcher/SevoPack.exe)
 
+Готовый архив для друга (exe + все публичные моды + оффлайн-манифест, ~39 МБ):
+[`releases/download/bundle/SevoPack-friend.zip`](https://github.com/rimgro/sevo-pack/releases/download/bundle/SevoPack-friend.zip)
+
 Один exe, ничего ставить не надо. Windows 10/11 x64. SmartScreen может ругаться на неподписанный
 бинарник — «Подробнее → Выполнить в любом случае».
 
@@ -105,6 +108,7 @@ launcher/            Avalonia-приложение (net8.0, Windows x64, single-
 pack/components.json описание компонентов и их файлов
 pack/components/     исходники компонентов (то, что попадает в ZIP)
 tools/publish_pack.py сборка ZIP + публикация релиза и манифеста
+tools/make_bundle.py  self-contained архив для друга (exe + моды + оффлайн-манифест)
 tests/TestInstall/   end-to-end тест установки/удаления/отката
 ```
 

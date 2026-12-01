@@ -55,3 +55,17 @@ jobs:
             --launcher-repo "$GITHUB_REPOSITORY" \
             --launcher-sha "$SHA" \
             --launcher-version "1.0.${GITHUB_RUN_NUMBER}"
+
+      - name: Build friend bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/make_bundle.py \
+            --manifest pack/dist/pack.json \
+            --launcher artifacts/launcher/SevoPack.exe \
+            --out dist/SevoPack-friend.zip
+          gh release view bundle -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create bundle -R "$GITHUB_REPOSITORY" \
+              --title "Friend bundle" \
+              --notes "Self-contained ZIP: launcher + public mods + offline manifest."
+          gh release upload bundle dist/SevoPack-friend.zip --clobber -R "$GITHUB_REPOSITORY"
