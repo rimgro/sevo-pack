@@ -45,7 +45,7 @@ public sealed class AppConfig
 
     [JsonIgnore] public string? Token
     {
-        get => TokenStore.Unprotect(TokenProtected);
+        get => TokenStore.Unprotect(TokenProtected)?.Trim();
         set => TokenProtected = TokenStore.Protect(value);
     }
 }
@@ -79,14 +79,17 @@ public static class TokenStore
                 var enc = Convert.FromBase64String(value[6..]);
                 var bytes = System.Security.Cryptography.ProtectedData.Unprotect(
                     enc, null, System.Security.Cryptography.DataProtectionScope.CurrentUser);
-                return System.Text.Encoding.UTF8.GetString(bytes);
+                return Sanitize(System.Text.Encoding.UTF8.GetString(bytes));
             }
             if (value.StartsWith("plain:", StringComparison.Ordinal))
-                return System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(value[6..]));
-            return value;
+                return Sanitize(System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(value[6..])));
+            return Sanitize(value);
         }
         catch { return null; }
     }
+
+    private static string Sanitize(string value) =>
+        new(value.Where(c => !char.IsControl(c)).ToArray());
 }
 
 public static class Json

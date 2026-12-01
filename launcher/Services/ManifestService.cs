@@ -81,10 +81,13 @@ public sealed class ManifestService : IDisposable
 
     private async Task<HttpResponseMessage> SendAsync(string url, string? token, CancellationToken ct)
     {
+        token = string.IsNullOrWhiteSpace(token) ? null : token.Trim();
+        if (token != null) token = new string(token.Where(c => !char.IsControl(c)).ToArray());
+
         // Private release assets must go through the API; the /releases/download/ endpoint
         // does not accept a bearer token for private repositories.
         var match = GitHubReleaseAsset.Match(url);
-        if (match.Success && !string.IsNullOrWhiteSpace(token))
+        if (match.Success && token != null)
         {
             var owner = match.Groups["owner"].Value;
             var repo = match.Groups["repo"].Value;
@@ -93,23 +96,46 @@ public sealed class ManifestService : IDisposable
             var apiUrl = tag == "latest"
                 ? $"https://api.github.com/repos/{owner}/{repo}/releases/latest"
                 : $"https://api.github.com/repos/{owner}/{repo}/releases/tags/{tag}";
-            var assetUrl = await ResolveAssetAsync(apiUrl, asset, token!, ct);
+            var assetUrl = await ResolveAssetAsync(apiUrl, asset, token, ct);
             if (assetUrl != null) url = assetUrl;
         }
-
-        var request = new HttpRequestMessage(HttpMethod.Get, url);
-        if (!string.IsNullOrWhiteSpace(token) && IsGitHubUrl(url))
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token.Trim());
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/octet-stream"));
 
         // GitHub's release CDN caches assets by URL; a fresh manifest must not be stale.
         if (url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase) &&
             !url.Contains("cb=", StringComparison.Ordinal))
             url = url + (url.Contains('?') ? "&" : "?") + "cb=" + DateTime.UtcNow.Ticks;
 
-        request.RequestUri = new Uri(url);
+        HttpResponseMessage? last = null;
+        Exception? lastError = null;
+        for (var attempt = 0; attempt < 4; attempt++)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                var request = new HttpRequestMessage(HttpMethod.Get, url);
+                if (token != null && IsGitHubUrl(url))
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/octet-stream"));
 
-        return await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+                var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+                if (response.IsSuccessStatusCode) return response;
+
+                last?.Dispose();
+                last = response;
+                var code = (int)response.StatusCode;
+                if (code != 404 && code != 408 && code != 429 && code < 500) return response;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                lastError = ex;
+            }
+
+            // A release asset can disappear for a moment while CI re-uploads it.
+            if (attempt < 3) await Task.Delay(700 * (attempt + 1), ct);
+        }
+
+        if (last != null) return last;
+        throw lastError ?? new HttpRequestException("request failed");
     }
 
     private async Task<string?> ResolveAssetAsync(string releaseApiUrl, string assetName, string token,

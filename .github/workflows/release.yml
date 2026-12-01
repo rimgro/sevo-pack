@@ -32,6 +32,7 @@ jobs:
             -p:EnableCompressionInSingleFile=true \
             -p:DebugType=none -p:DebugSymbols=false \
             -p:Version="$VERSION" \
+            -p:AssemblyVersion="1.0.${GITHUB_RUN_NUMBER}.0" \
             -o artifacts/launcher
 
       - name: Upload launcher to the rolling release

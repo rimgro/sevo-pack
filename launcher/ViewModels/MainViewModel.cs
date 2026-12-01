@@ -234,6 +234,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         AppPaths.Ensure();
         _config = Json.Read<AppConfig>(AppPaths.ConfigFile) ?? new AppConfig();
         _installer = new Installer(_net, _config.Token);
+        Log.Write($"SevoPack {LauncherVersion} starting");
 
         RefreshCommand = new AsyncCommand(() => LoadAsync(redetect: false));
         RedetectCommand = new AsyncCommand(() => LoadAsync(redetect: true));
@@ -313,7 +314,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            Log.Write($"manifest failed: {url}: {ex.Message}");
+            Log.Write($"manifest failed: {url}: {ex}");
             if (token == null)
                 StatusLine = "Публичный манифест недоступен — проверьте интернет";
             return null;
